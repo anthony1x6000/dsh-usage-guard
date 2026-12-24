@@ -39,7 +39,7 @@ function registerRoute(ctx, service) {
     const server = hostCtx?.get?.('webServer')
     if (!server || typeof server.register !== 'function') return
     registered = true
-    hostCtx.effect(() =>
+    const register = () =>
       server.register({
         kind: 'exact',
         path: PROVIDER_USAGE_ROUTE,
@@ -65,8 +65,9 @@ function registerRoute(ctx, service) {
           if (method === 'HEAD') res.end()
           else res.end(body)
         },
-      }),
-    )
+      })
+    if (typeof hostCtx?.effect === 'function') hostCtx.effect(register)
+    else register()
   }
   if (typeof ctx?.inject === 'function') {
     ctx.inject(['webServer'], (webCtx) => mount(webCtx))

@@ -1,0 +1,44 @@
+{
+  "name": "dsh-usage-guard",
+  "version": "0.1.0",
+  "description": "Standalone DSH usage guard: reads live 5-hour and weekly usage for Command Code, OpenCode Go, Claude Code, and Google Antigravity, pauses work at 95% without auto-compaction, ignores monthly limits, and exposes the providerUsage service for usage-aware subagent routing.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.2.2-rc.5 <0.4.0"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "usage-guard",
+    "quota"
+  ],
+  "license": "MIT",
+  "author": "anthony1x6000",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anthony1x6000/dsh-usage-guard.git"
+  }
+}

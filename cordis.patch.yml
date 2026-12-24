@@ -1,0 +1,6 @@
+- insert:
+    - id: usage-guard
+      name: dsh-usage-guard
+      config:
+        thresholdPercent: 95
+        minIntervalMs: 30000

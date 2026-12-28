@@ -1,7 +1,7 @@
 {
   "name": "dsh-usage-guard",
-  "version": "0.1.0",
-  "description": "Standalone DSH usage guard: reads live 5-hour and weekly usage for Command Code, OpenCode Go, Claude Code, and Google Antigravity, pauses work at 95% without auto-compaction, ignores monthly limits, and exposes the providerUsage service for usage-aware subagent routing.",
+  "version": "0.2.0",
+  "description": "DSH provider usage reporting: reads live 5-hour and weekly usage for Command Code, OpenCode Go, Claude Code, Google Antigravity, and Codex, and exposes the providerUsage service for usage-aware subagent routing. Reports only; never stops work.",
   "type": "module",
   "main": "./index.js",
   "exports": {

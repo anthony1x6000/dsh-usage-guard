@@ -1,36 +1,17 @@
 /**
- * Standalone DSH usage guard plugin.
+ * Provider usage reporting for DSH.
  *
- * Monitors 5-hour and weekly usage for Command Code, OpenCode Go, Claude Code,
- * and Google Antigravity. Stops work at 95% (configurable) without
- * auto-compaction, ignores monthly limits, pauses any active goal, and exposes
- * the `providerUsage` Host service plus `GET /provider-usage.json`.
+ * Reads 5-hour and weekly usage for Command Code, OpenCode Go, Claude Code,
+ * Google Antigravity, and Codex, and exposes it as the `providerUsage` Host
+ * service plus `GET /provider-usage.json`. It only reports: no reading ever
+ * stops, delays, or pauses work.
  */
 
-import { DEFAULT_THRESHOLD_PERCENT, formatStopMessage, GUARDED_PROVIDERS } from './lib/providers.js'
 import { createProviderUsageService } from './lib/readers.js'
 
 export const name = 'usage-guard'
 export const inject = []
 export const PROVIDER_USAGE_ROUTE = '/provider-usage.json'
-
-const INTERNAL_PURPOSES = new Set(['title', 'compaction', 'summary'])
-
-function pauseGoal(ctx, options) {
-  try {
-    const goals = ctx?.get?.('goals')
-    const agents = ctx?.get?.('agents')
-    const agent = agents?.currentInitiator?.() ?? (options?.sessionId ? agents?.get?.(options.sessionId) : undefined)
-    if (!agent || typeof goals?.pause !== 'function') return false
-    const goal = typeof goals.get === 'function' ? goals.get(agent) : undefined
-    if (!goal || goal.phase !== 'active') return false
-    goals.pause(agent, { id: goal.id, revision: goal.revision })
-    return true
-  } catch (error) {
-    ctx?.logger?.warn?.(`usage-guard: could not pause active goal: ${String(error?.message ?? error)}`)
-    return false
-  }
-}
 
 function registerRoute(ctx, service) {
   let registered = false
@@ -55,7 +36,6 @@ function registerRoute(ctx, service) {
           const providers = await service.refreshAll(force)
           const body = JSON.stringify({
             now: Date.now(),
-            thresholdPercent: service.thresholdPercent,
             providers,
           })
           res.statusCode = 200
@@ -79,47 +59,22 @@ function registerRoute(ctx, service) {
 
 export function apply(ctx, config = {}) {
   if (config?.enabled === false) return
-  const thresholdPercent = typeof config?.thresholdPercent === 'number' && Number.isFinite(config.thresholdPercent)
-    ? config.thresholdPercent
-    : DEFAULT_THRESHOLD_PERCENT
-  const service = createProviderUsageService(ctx, { ...config, thresholdPercent })
+  const service = createProviderUsageService(ctx, config)
 
   if (typeof ctx?.provide === 'function') {
     ctx.provide('providerUsage', service)
   }
 
   registerRoute(ctx, service)
-
-  if (typeof ctx?.on === 'function') {
-    ctx.on('llm/stream', async function* (options, next) {
-      const provider = options?.provider
-      if (GUARDED_PROVIDERS.includes(provider) && !INTERNAL_PURPOSES.has(options?.purpose)) {
-        const decision = await service.ensureEvaluate(provider, false)
-        if (decision.blocked) {
-          pauseGoal(ctx, options)
-          const notice = formatStopMessage(provider, decision)
-          ctx?.logger?.warn?.(notice)
-          yield { type: 'block-start', index: 0, blockType: 'text' }
-          yield { type: 'text-delta', index: 0, text: notice }
-          yield { type: 'block-end', index: 0, block: { type: 'text', text: notice } }
-          yield { type: 'usage', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 } }
-          yield { type: 'finish', reason: { kind: 'stop' } }
-          return
-        }
-      }
-      yield* next()
-    })
-  }
 }
 
 export {
-  DEFAULT_THRESHOLD_PERCENT,
-  evaluateGuard,
-  GUARDED_PROVIDERS,
   normalizeAntigravityUsage,
   normalizeClaudeUsage,
+  normalizeCodexUsage,
   normalizeCommandCodeUsage,
   normalizeOpenCodeGoUsage,
   summarizeProvider,
+  TRACKED_PROVIDERS,
 } from './lib/providers.js'
 export { createProviderUsageService } from './lib/readers.js'
